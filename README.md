@@ -9,6 +9,10 @@ can play the RS1 songs you legally own.
 The pack itself is copyrighted and **not included** — you provide your own
 copy (see below).
 
+The code in this repository is released into the public domain under the
+[Unlicense](https://unlicense.org/) (see `UNLICENSE`). The game files you
+convert remain yours and are not distributed here.
+
 ## What you need
 
 - A Mac with Rocksmith 2014 Remastered installed via Steam

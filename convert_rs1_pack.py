@@ -8,13 +8,18 @@ You must provide the pack yourself (it is copyrighted and not included):
 see README.md for where to get it.
 
 Interactive: just run `python3 convert_rs1_pack.py` and answer the
-questions. Requires the pyrocksmith library (pip install -r
-requirements.txt).
+questions. If the pack file is not next to the script yet, the tool can
+download it straight from Steam (Windows depot 221681 of app 221680)
+using your own Steam login - no Windows machine needed. Requires the
+pyrocksmith library (pip install -r requirements.txt) and, for the
+download path, DepotDownloader or steamcmd (see README.md).
 """
 
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import uuid
@@ -35,6 +40,12 @@ NT_NAME = "rs1compatibilitydlc_aggregategraph.nt"
 
 DEFAULT_PACK = "rs1compatibilitydlc_p.psarc"
 DEFAULT_OUT = os.path.join("out", "rs1_mac")
+
+# Steam app/depot that carries the Windows pack:
+# app 221680 = Rocksmith 2014 Remastered, depot 221681 = "Rocksmith 2014 PC"
+# (contains dlc/rs1compatibilitydlc_p.psarc, ~32 MB).
+STEAM_APP_ID = "221680"
+RS1_DEPOT_ID = "221681"
 
 
 def ask(prompt, default):
@@ -211,6 +222,102 @@ def check_package(path, pkg):
     return problems
 
 
+def find_downloader():
+    for name in ("DepotDownloader", "depotdownloader"):
+        path = shutil.which(name)
+        if path:
+            return "depotdownloader", path
+    path = shutil.which("steamcmd")
+    if path:
+        return "steamcmd", path
+    return None, None
+
+
+def run_downloader(tool, path, username, dest_dir):
+    if tool == "depotdownloader":
+        # downloads just the depot; prompts for password/2FA on the terminal
+        # (or use -qr for QR login with the Steam mobile app)
+        cmd = [path, "-app", STEAM_APP_ID, "-depot", RS1_DEPOT_ID,
+               "-dir", dest_dir, "-username", username]
+    else:
+        # steamcmd needs the depot's current manifest id
+        probe = subprocess.run(
+            [path, "+login", username, "+app_info_update", "1",
+             "+app_info_print", STEAM_APP_ID, "+quit"],
+            capture_output=True, text=True)
+        m = re.search(r'"%s"\s*\{.*?"manifest"\s*"(\d+)"' % RS1_DEPOT_ID,
+                      probe.stdout, re.S)
+        if not m:
+            raise RuntimeError(
+                "could not find manifest for depot %s in app_info output "
+                "(login failed?)" % RS1_DEPOT_ID)
+        cmd = [path, "+@sSteamCmdForcePlatformType", "windows",
+               "+login", username, "+force_install_dir", dest_dir,
+               "+download_depot", STEAM_APP_ID, RS1_DEPOT_ID, m.group(1),
+               "+quit"]
+    print("Running: %s" % " ".join(cmd))
+    return subprocess.run(cmd).returncode
+
+
+def find_pack_file(root):
+    for dirpath, _, filenames in os.walk(root):
+        if DEFAULT_PACK in filenames:
+            return os.path.join(dirpath, DEFAULT_PACK)
+    return None
+
+
+def fetch_pack(dest_path):
+    """Download dlc/rs1compatibilitydlc_p.psarc from Steam using the user's
+    own account (depot RS1_DEPOT_ID of app STEAM_APP_ID, ~32 MB). Returns
+    True on success. A failed download is almost always a licensing issue
+    (account does not own RS1/RS1 DLC), which we report friendly."""
+    print()
+    print("The tool can download the pack directly from Steam: depot %s of" % RS1_DEPOT_ID)
+    print("app %s (~32 MB, Windows version). Steam checks server-side that" % STEAM_APP_ID)
+    print("your account owns Rocksmith 2011 / its DLC before serving it.")
+    tool, path = find_downloader()
+    if tool is None:
+        print()
+        print("No Steam downloader found. Install one of:")
+        print("  brew tap steamre/tools && brew install depotdownloader   (recommended)")
+        print("  brew install steamcmd")
+        print("Then run this script again, or copy %s manually from a" % DEFAULT_PACK)
+        print("Windows Steam install: steamapps/common/Rocksmith2014/dlc/")
+        return False
+    username = ask("Your Steam username", "")
+    if not username:
+        return False
+    tmpdir = tempfile.mkdtemp(prefix="rs1depot_")
+    print("Downloading into %s ..." % tmpdir)
+    print("(the downloader may ask for your Steam password / 2FA code -")
+    print(" that goes straight to Steam, we never see or store it)")
+    try:
+        rc = run_downloader(tool, path, username, tmpdir)
+    except Exception as e:
+        print("download error: %s" % e)
+        rc = 1
+    found = find_pack_file(tmpdir)
+    if rc != 0 or not found:
+        print()
+        print("The download did not produce %s." % DEFAULT_PACK)
+        print("Most likely your Steam account is not licensed for the RS1")
+        print("compatibility pack - you need to own Rocksmith 2011 and/or its")
+        print("DLC (the RS1 import tool). Buy/own it on this account and retry,")
+        print("or copy the file manually from a Windows Steam install:")
+        print("  steamapps/common/Rocksmith2014/dlc/%s" % DEFAULT_PACK)
+        shutil.rmtree(tmpdir, ignore_errors=True)
+        return False
+    flags, platform = read_source(found)
+    if platform != "pc":
+        print("downloaded file is not a PC pack (detected platform: %s)" % platform)
+        shutil.rmtree(tmpdir, ignore_errors=True)
+        return False
+    shutil.copy(found, dest_path)
+    shutil.rmtree(tmpdir, ignore_errors=True)
+    print("Saved %s (%d bytes)" % (dest_path, os.path.getsize(dest_path)))
+    return True
+
+
 def print_next_steps(outdir, count):
     print()
     print("Done! %d packages written to %s" % (count, os.path.abspath(outdir)))
@@ -240,9 +347,23 @@ def main():
                          "Run:  pip install -r requirements.txt")
 
     default_pack = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_PACK
-    pack_path = ask("Path to your rs1compatibilitydlc_p.psarc", default_pack)
-    if not os.path.exists(pack_path):
-        raise SystemExit("error: file not found: %s" % pack_path)
+    if os.path.exists(default_pack):
+        pack_path = default_pack
+        print("Using %s" % pack_path)
+    else:
+        mode = ask("No %s here - download it from Steam, or provide a path?"
+                   " (download/have)" % DEFAULT_PACK, "download")
+        if mode.lower().startswith("d"):
+            if not fetch_pack(default_pack):
+                pack_path = ask("Path to your %s" % DEFAULT_PACK, default_pack)
+                if not os.path.exists(pack_path):
+                    raise SystemExit("error: file not found: %s" % pack_path)
+            else:
+                pack_path = default_pack
+        else:
+            pack_path = ask("Path to your %s" % DEFAULT_PACK, default_pack)
+            if not os.path.exists(pack_path):
+                raise SystemExit("error: file not found: %s" % pack_path)
     outdir = ask("Output folder", DEFAULT_OUT)
 
     print()

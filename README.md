@@ -18,14 +18,12 @@ convert remain yours and are not distributed here.
 - A Mac with Rocksmith 2014 Remastered installed via Steam
 - The [RSBypass](https://github.com/aik002/RSBypass) patch applied to the game
   (`RUN_PATCH_RS.command`)
-- A Steam account that owns Rocksmith 2011 DLC
-- The PC pack file `rs1compatibilitydlc_p.psarc`, placed next to the script.
-  Get it from a Windows PC or VM where Steam has Rocksmith 2014 installed:
-  for accounts that own RS1 DLC, Steam downloads the pack into
-  `steamapps/common/Rocksmith2014/dlc/rs1compatibilitydlc_p.psarc` — copy that
-  file here. (SteamCMD users: download the Windows depot of app 221680 with an
-  account that owns RS1 DLC.)
+- A Steam account that owns Rocksmith 2011 and/or its DLC (the RS1 import
+  tool) — Steam only serves the pack to licensed accounts
 - Python 3.10+ with pip
+- To let the tool download the pack for you (no Windows machine needed):
+  `brew tap steamre/tools && brew install depotdownloader` (recommended) or
+  `brew install steamcmd`
 
 ## Setup
 
@@ -34,6 +32,33 @@ python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 ```
+
+## Getting `rs1compatibilitydlc_p.psarc`
+
+The pack is copyrighted, so it is never shipped with this tool. Three ways to
+get it:
+
+1. **Automatic (recommended):** when you run the converter and the file isn't
+   next to the script yet, choose `download`. The tool downloads just the
+   Windows depot that contains the pack (Steam app 221680, depot 221681,
+   ~32 MB) using **your own Steam login** — DepotDownloader will ask for your
+   password/2FA on the terminal (or start it with `-qr` yourself for QR login
+   via the Steam mobile app); steamcmd prompts the same way. Nothing is
+   stored by this tool. If the download fails, it's almost always because the
+   Steam account isn't licensed for the RS1 compatibility pack — own Rocksmith
+   2011 / its DLC on that account and retry.
+2. **From a Windows PC or VM:** install Rocksmith 2014 there with Steam; for
+   accounts that own RS1 DLC the pack appears in
+   `steamapps/common/Rocksmith2014/dlc/rs1compatibilitydlc_p.psarc` — copy that
+   file next to the script.
+3. **Manually with steamcmd** (macOS/Linux, no Windows needed):
+   ```bash
+   steamcmd +@sSteamCmdForcePlatformType windows +login <user> \
+     +force_install_dir ./rs2014win +download_depot 221680 221681 <manifest> +quit
+   ```
+   Get the current `<manifest>` id from <https://steamdb.info/depot/221681/>.
+   (Using `+app_update 221680 validate` instead downloads the whole Windows
+   game — much bigger.)
 
 ## Run
 
@@ -81,5 +106,10 @@ songs first to test). The finished packages are written to `out/rs1_mac/`.
   `mac`, all aggregategraph relpaths resolve inside the archive, hsan entries
   match the manifest jsons).
 - `*.psarc` and `out/` are gitignored; no copyrighted material is shipped.
+- The optional download step shells out to DepotDownloader (preferred) or
+  steamcmd, fetching only depot 221681 of app 221680 into a temp dir with the
+  user's own Steam session; a failed/absent download is reported as a likely
+  missing RS1 license. Passwords/2FA are entered at the downloader's own
+  prompt and never handled or stored by this script.
 - Optional: `python3 convert_rs1_pack.py path/to/rs1compatibilitydlc_p.psarc`
-  skips the first question.
+  skips the pack question.

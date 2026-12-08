@@ -1,0 +1,15 @@
+# Python / venv (venv lives at the repo root)
+__pycache__/
+*.pyc
+/bin/
+/lib/
+/include/
+/pyvenv.cfg
+.DS_Store
+
+# Copyrighted game files: the user must provide their own pack.
+# Never commit these.
+*.psarc
+
+# Generated output
+/out/

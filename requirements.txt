@@ -1,0 +1,1 @@
+rocksmith @ git+https://github.com/0x0L/rocksmith.git

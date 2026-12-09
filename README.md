@@ -6,20 +6,12 @@ version of the RS1 compatibility pack to Mac players. This tool converts the
 packages (`*_m.psarc`) that Rocksmith 2014 Remastered on macOS will load, so you
 can play the RS1 songs you legally own.
 
-The pack itself is copyrighted and **not included** — you provide your own
-copy (see below).
-
-The code in this repository is released into the public domain under the
-[Unlicense](https://unlicense.org/) (see `UNLICENSE`). The game files you
-convert remain yours and are not distributed here.
-
 ## What you need
 
 - A Mac with Rocksmith 2014 Remastered installed via Steam
 - The [RSBypass](https://github.com/aik002/RSBypass) patch applied to the game
-  (`RUN_PATCH_RS.command`)
 - A Steam account that owns Rocksmith 2011 and/or its DLC (the RS1 import
-  tool) — Steam only serves the pack to licensed accounts
+  tool)
 - Python 3.10+ with pip
 - To let the tool download the pack for you (no Windows machine needed):
   `brew tap steamre/tools && brew install depotdownloader` (recommended) or
@@ -44,7 +36,7 @@ songs first to test). The finished packages are written to `out/rs1_mac/`.
 
 ## Getting `rs1compatibilitydlc_p.psarc`
 
-The pack is copyrighted, so it is never shipped with this tool. Three ways to
+The DLC pack is copyrighted, so it is not shipped with this tool. Three ways to
 get it:
 
 1. **Automatic (recommended):** when you run the converter and the file isn't
@@ -83,6 +75,10 @@ get it:
   that you're looking at the unfiltered list / "Rocksmith" section.
 - If your CDLC still shows up, the dlc folder is being scanned correctly and
   the issue is elsewhere.
+
+## License
+The code in this repository is released into the public domain under the
+[Unlicense](https://unlicense.org/).
 
 ---
 

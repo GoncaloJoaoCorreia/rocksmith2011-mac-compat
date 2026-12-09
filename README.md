@@ -33,6 +33,15 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
+## Run
+
+```bash
+python3 convert_rs1_pack.py
+```
+
+Answer the questions (press Enter for the defaults; you can convert just a few
+songs first to test). The finished packages are written to `out/rs1_mac/`.
+
 ## Getting `rs1compatibilitydlc_p.psarc`
 
 The pack is copyrighted, so it is never shipped with this tool. Three ways to
@@ -40,13 +49,10 @@ get it:
 
 1. **Automatic (recommended):** when you run the converter and the file isn't
    next to the script yet, choose `download`. The tool downloads just the
-   Windows depot that contains the pack (Steam app 221680, depot 221681,
-   ~32 MB) using **your own Steam login** — DepotDownloader will ask for your
+   pack using **your own Steam login** — DepotDownloader will ask for your
    password/2FA on the terminal (or start it with `-qr` yourself for QR login
-   via the Steam mobile app); steamcmd prompts the same way. Nothing is
-   stored by this tool. If the download fails, it's almost always because the
-   Steam account isn't licensed for the RS1 compatibility pack — own Rocksmith
-   2011 / its DLC on that account and retry.
+   via the Steam mobile app); steamcmd prompts the same way. No credentials are
+   stored by this tool.
 2. **From a Windows PC or VM:** install Rocksmith 2014 there with Steam; for
    accounts that own RS1 DLC the pack appears in
    `steamapps/common/Rocksmith2014/dlc/rs1compatibilitydlc_p.psarc` — copy that
@@ -57,17 +63,6 @@ get it:
      +force_install_dir ./rs2014win +download_depot 221680 221681 <manifest> +quit
    ```
    Get the current `<manifest>` id from <https://steamdb.info/depot/221681/>.
-   (Using `+app_update 221680 validate` instead downloads the whole Windows
-   game — much bigger.)
-
-## Run
-
-```bash
-python3 convert_rs1_pack.py
-```
-
-Answer the questions (press Enter for the defaults; you can convert just a few
-songs first to test). The finished packages are written to `out/rs1_mac/`.
 
 ## Install into the game
 
@@ -75,10 +70,10 @@ songs first to test). The finished packages are written to `out/rs1_mac/`.
    Rocksmith 2014 install, e.g.
    `.../steamapps/common/Rocksmith2014/dlc/`
 2. If `rs1compatibilitydlc_m.psarc` is in that folder, move it aside first
-3. Fully quit Steam (Cmd+Q) and relaunch it, **logged into the Steam account
+3. Fully quit Rocksmith 2014 and relaunch it, **logged into the Steam account
    that owns the RS1 DLC**
-4. Start Rocksmith 2014 Remastered and check the **unfiltered** song list —
-   the RS1 songs appear under the "Rocksmith" label, not "Rocksmith 2014"
+4. Check the **unfiltered** song list —
+   the RS1 songs appear under the "DLC" label, not "Rocksmith 2011"
 
 ## Troubleshooting
 
